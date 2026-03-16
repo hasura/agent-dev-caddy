@@ -1,0 +1,23 @@
+# Standalone dev proxy on :3000 for PromptQL console agent-dev instances.
+#
+# Routes /<port>/... to localhost:<port> dynamically.
+# No env vars needed — just start and forget.
+#
+# Usage:
+#   caddy run --config ~/promptql/caddy-dev/Caddyfile
+#   pm2 start ~/promptql/caddy-dev/ecosystem.config.cjs
+
+:3000
+
+route {
+	# Redirect /<port> (no trailing slash) to /<port>/
+	@portbare path_regexp portbare ^/(\d{4,5})$
+	redir @portbare /{re.portbare.1}/ permanent
+
+	# Dynamic: any /<port>/... path proxies to localhost:<port>
+	@app path_regexp app ^/(\d{4,5})(/.*)?$
+	reverse_proxy @app localhost:{re.app.1}
+
+	# Everything else — no dev server matched
+	respond "No dev server running on that path. Use /<port>/ to reach a specific instance." 502
+}
